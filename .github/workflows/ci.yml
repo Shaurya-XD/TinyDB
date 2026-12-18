@@ -7,12 +7,18 @@ permissions:
 
 jobs:
   build:
-    name: Build and test (${{ matrix.cxx }})
+    name: Build and test (${{ matrix.cxx }}, ${{ matrix.build_type }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
         cxx: [g++, clang++]
+        build_type: [Debug, Release]
+        include:
+          - build_type: Debug
+            sanitizers: 'ON'
+          - build_type: Release
+            sanitizers: 'OFF'
     env:
       CXX: ${{ matrix.cxx }}
 
@@ -25,7 +31,10 @@ jobs:
           sudo apt-get install -y build-essential clang cmake libgtest-dev
 
       - name: Configure
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+        run: >-
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DTINYDB_ENABLE_SANITIZERS=${{ matrix.sanitizers }}
 
       - name: Build
         run: cmake --build build
